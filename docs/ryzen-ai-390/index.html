@@ -409,7 +409,7 @@ build-vulkan/bin/llama-server -m model.gguf -ngl 99 -fa on -ub 2048 -b 2048 --ji
 
 <footer>
   <p>Method: each run gets a unique prompt prefix so no prompt cache is reused; one warm-up, then 3 measured runs, context 16384, power profile set to performance. Ollama runs with its service settings (flash attention, q8_0 KV cache, ROCm runner). Engines run one at a time. Measured with <code>scripts/bench-vs-ollama.py</code> and <code>llama-bench</code> from branch mev_ryzen390 (master a946eb541 plus the Ryzen AI scripts).</p>
-  <p>Raw data: data/models.csv, data/server_runs.csv, data/llama_bench.csv.</p>
+  <p>Raw data: data/models.csv, data/server_runs.csv, data/llama_bench.csv. To reproduce: bench/run_server.py and bench/run_bench.py write the CSVs, bench/gen_report.py builds this page.</p>
 </footer>
 </div>
 <div id=tip hidden></div>
