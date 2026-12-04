@@ -8,7 +8,7 @@
 #   -c, --clean        remove the build dir first
 #   -j, --jobs N       parallel build jobs (default: nproc)
 #   -B, --build-dir D  build dir (default: build-rocm)
-#   -a, --arch GFX     GPU target, e.g. gfx1152 (default: auto-detect)
+#   -a, --arch GFX     GPU target, e.g. gfx1150 (default: auto-detect)
 #       --lto          enable link time optimization for the CPU code
 #       --tests        also build tests
 #   -h, --help         show this help
@@ -66,7 +66,7 @@ if [ -z "${GPU_ARCH}" ]; then
     fi
 fi
 if [ -z "${GPU_ARCH}" ]; then
-    echo "error: no AMD GPU found, pass --arch (e.g. --arch gfx1152)" >&2
+    echo "error: no AMD GPU found, pass --arch (e.g. --arch gfx1150)" >&2
     exit 1
 fi
 
