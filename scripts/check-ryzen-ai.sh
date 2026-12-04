@@ -203,8 +203,7 @@ if have hipconfig; then
         sys_ver="$(awk '/define HIP_VERSION_(MAJOR|MINOR) / { printf "%s.", $3 }' /usr/include/hip/hip_version.h | sed 's/\.$//')"
         owner="$(dpkg -S /usr/include/hip/hip_version.h 2>/dev/null | cut -d: -f1)"
         warn "a second HIP (${sys_ver}${owner:+, package ${owner}}) is in /usr/include next to ${ROCM_PATH_DET}" \
-             "build with: ./scripts/build-ryzen-ai.sh -- -DCMAKE_HIP_FLAGS=\"-isystem ${ROCM_PATH_DET}/include\"" \
-             "or remove it: sudo apt-get purge rocm and the distro lib*hip*/lib*roc* packages"
+             "build-ryzen-ai.sh works around it; to remove it: sudo apt-get purge rocm and the distro lib*hip*/lib*roc* packages"
     else
         pass "only one HIP installation"
     fi
@@ -254,8 +253,7 @@ if git -C "${ROOT_DIR}" rev-parse --git-dir &>/dev/null; then
         if ! have curl; then
             info "HEAD is build b${count} on top of ${tag}: install curl to check that a UI release exists for it"
         elif ui_release_exists "${tag}"; then
-            warn "HEAD is build b${count}, which has no UI release, so the UI asset download fails" \
-                 "build with: HF_UI_VERSION=${tag} ./scripts/build-ryzen-ai.sh  (same for build-ryzen-ai-vulkan.sh)"
+            pass "UI release ${tag} exists, the build-ryzen-ai*.sh scripts use it (plain cmake: set HF_UI_VERSION=${tag})"
         elif ui_release_exists "b${count}"; then
             pass "UI release b${count} exists (an upstream build near ${tag}), the UI asset download will work"
         else
