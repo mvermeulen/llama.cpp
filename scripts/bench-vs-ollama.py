@@ -11,6 +11,7 @@
 import argparse
 import json
 import os
+import re
 import statistics
 import subprocess
 import sys
@@ -119,12 +120,25 @@ def bench_llama(args, server_bin, extra, prompt, log_path):
             proc.kill()
 
 
+def vulkan_igpu_args(server_bin):
+    # with a second GPU in the machine the Vulkan backend uses all of them, so select the AMD iGPU
+    try:
+        out = subprocess.run([server_bin, "--list-devices"], capture_output=True, text=True, timeout=60).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    devs = re.findall(r"^\s+(Vulkan\d+): (.*)$", out, re.M)
+    amd = [d for d, desc in devs if "AMD" in desc or "RADV" in desc]
+    if len(devs) > 1 and amd:
+        return ["--device", amd[0]]
+    return []
+
+
 def default_llama_configs():
     configs = []
     vulkan = os.path.join(ROOT_DIR, "build-vulkan", "bin", "llama-server")
     rocm = os.path.join(ROOT_DIR, "build-rocm", "bin", "llama-server")
     if os.access(vulkan, os.X_OK):
-        configs.append(("llama.cpp vulkan (GPU)", vulkan, ["-ngl", "99"]))
+        configs.append(("llama.cpp vulkan (GPU)", vulkan, ["-ngl", "99"] + vulkan_igpu_args(vulkan)))
     if os.access(rocm, os.X_OK):
         configs.append(("llama.cpp rocm (GPU)", rocm, ["-ngl", "99"]))
     if configs:
@@ -182,6 +196,8 @@ def main():
 
     prompt = make_prompt(args.prompt_file, args.prompt_chars)
     results = []
+    if llama_configs:
+        os.makedirs(args.log_dir, exist_ok=True)
 
     for model in args.ollama_model:
         name = "ollama %s" % model
@@ -201,7 +217,7 @@ def main():
         except (RuntimeError, urllib.error.URLError, OSError, KeyError, ValueError) as e:
             print("    failed: %s" % e, file=sys.stderr)
             continue
-        results.append(dict(res, name=name, device="CPU" if "--device" in extra else "GPU"))
+        results.append(dict(res, name=name, device="CPU" if "none" in extra else "GPU"))
 
     if not results:
         return 1

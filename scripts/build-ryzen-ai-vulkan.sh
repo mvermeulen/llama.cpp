@@ -100,6 +100,7 @@ Build done: ${BUILD_DIR}/bin
 
 Runtime tips for this APU:
   - Check the iGPU is picked (not llvmpipe): ${BUILD_DIR}/bin/llama-cli --list-devices
+  - With a second GPU in the machine, select the iGPU by its name from that list: --device Vulkan1
   - Offload all layers to the iGPU and use flash attention: -ngl 99 -fa on
   - MoE models (Qwen3.x-A3B, GLM-4.5-Air, gpt-oss): -ub 2048 -b 2048 (+21-34% prompt speed at 4096 tokens on gfx1150)
   - Dense models: keep the default -ub 512, -ub 2048 changes their prompt speed by -6 to +3% on gfx1150
