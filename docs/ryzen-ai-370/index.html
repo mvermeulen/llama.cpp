@@ -87,7 +87,7 @@ footer{font-size:13px;color:var(--muted);display:grid;gap:6px}
 <section>
   <h2>Recommended settings</h2>
   <div class=rec>
-    <p>Build both backends with the branch scripts and serve with Vulkan: all layers on the GPU, flash attention, and a 2048-token micro-batch for MoE models only. Check the machine first; the checks below found the problems this setup needed fixing.</p>
+    <p>Build both backends with the branch scripts and serve with the one that prompts faster for your model (the commands below use Vulkan): all layers on the GPU, flash attention, and a 2048-token micro-batch for MoE models only. Check the machine first; the checks below found the problems this setup needed fixing.</p>
     <pre>./scripts/check-ryzen-ai.sh             # read-only setup check: ROCm arch, GTT size, Ollama GPU use, ...
 ./scripts/build-ryzen-ai-vulkan.sh      # -> build-vulkan
 ./scripts/build-ryzen-ai.sh             # -> build-rocm (gfx1150)
@@ -105,7 +105,7 @@ build-rocm/bin/llama-server ...      # prompt-heavy work on gpt-oss-120b (-ub 20
   <h2>Findings</h2>
   <ul class=find>
     <li><b>Generation is memory bound, so the backend barely matters for it.</b> Every dense model reads its weights at about 80 GB/s, 90% of the 89.6 GB/s DDR5-5600 peak; Vulkan generates up to 5% faster than ROCm, and ROCm at most 2% faster (gpt-oss-120b). Expect roughly 80 / (GB of weights read per token) tok/s. gpt-oss-120b stays well below that (14 tok/s for about 3 GB per token), which points to its MXFP4 kernels being compute bound on the 16 CUs.</li>
-    <li><b>Vulkan is the better default, by a small margin.</b> It prompts faster on the Qwen3.x and GLM MoE models; ROCm prompts faster on gpt-oss-120b (+14% at 4096 tokens) and Llama 3.3 70B (+26% at 512).</li>
+    <li><b>Neither backend is the better default on both machines.</b> On the first machine Vulkan prompts faster on the Qwen3.x and GLM MoE models, and ROCm on gpt-oss-120b (+14% at 4096 tokens) and Llama 3.3 70B (+26% at 512). On the second machine, with newer Mesa and llama.cpp, ROCm prompts 10-11% faster on Qwen3.6-35B-A3B, Qwen3.8-27B and Devstral-Small-2, and Vulkan 6-8% faster on Laguna-XS-2.1 and Inkling-2-Mini. Generation is within 5% on both, so pick the backend by prompt speed: run llama-bench on your machine and model.</li>
     <li><b>-ub 2048 -b 2048 helps MoE models only.</b> It adds 21-34% to Vulkan prompt speed at 4096 tokens on the four MoE models and -6 to +3% on dense ones. ROCm prompt speed is not monotonic in -ub on MoE models (gpt-oss-120b: 290 / 239 / 425 tok/s at 512 / 1024 / 2048), and the Max+ 495 data shows the same dip at 1024.</li>
     <li><b>MTP speculative decoding more than doubles Qwen3.8-27B.</b> 4.6 to 10.5 tok/s. Ollama's build of the same file reaches 9.7, about twice the plain rate, so it uses the MTP head as well.</li>
     <li><b>llama.cpp matches Ollama on generation and prompts faster, except on Qwen3.6-35B-A3B.</b> There Ollama generates 17-20% faster. It is not the quantization (Ollama's file is the heavier one: Q6_K experts against Q5_K, same ~2.3 GiB of always-read weights); Ollama runs this architecture on its own engine, and its file does not load in upstream llama.cpp.</li>
