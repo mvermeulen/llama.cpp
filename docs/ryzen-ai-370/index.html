@@ -256,7 +256,7 @@ build-rocm/bin/llama-server ...      # prompt-heavy work on gpt-oss-120b (-ub 20
 
 <footer>
   <p>Method: each server run gets a unique prompt prefix so no prompt cache is reused; one warm-up, then the measured runs, context 16384. Engines run one at a time with the power profile set to performance. Measured with <code>scripts/bench-vs-ollama.py</code> and <code>llama-bench</code> from branch mev_ryzen370 (master a946eb541 plus the Ryzen AI scripts).</p>
-  <p>Raw data: data/models.csv, data/server_runs.csv, data/llama_bench.csv, data/llama_bench_aero_x16.csv (second machine).</p>
+  <p>Raw data: data/models.csv, data/server_runs.csv, data/llama_bench.csv, data/llama_bench_aero_x16.csv (second machine), with the llama-bench JSONL output it was built from in data/llama_bench_aero_x16/ (the rerun-* files replace the same points in the first runs).</p>
 </footer>
 </div>
 <div id=tip hidden></div>
