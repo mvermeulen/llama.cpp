@@ -6,3 +6,7 @@ ornith-9b,qwen35 9B Q4_K - Medium,5.37
 qwen3.5-35b-a3b-q8,qwen35moe 35B.A3B Q8_0,35.21
 qwen3.6-35b-a3b-q4,qwen35moe 35B.A3B Q4_K - Medium,21.1
 qwen3.8-27b-q4,qwen35 27B Q4_K - Medium,15.42
+laguna-xs-2.1-q4,laguna 30B.A3B Q4_K - Medium,18.88
+inkling-2-mini-iq4nl,inkling2_loop ?B IQ4_NL - 4.5 bpw,16.41
+translategemma-27b-q4,gemma3 27B Q4_K - Medium,15.4
+devstral-small-2-24b-q4,mistral3 14B Q4_K - Medium,13.34
