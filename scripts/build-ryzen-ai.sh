@@ -86,10 +86,28 @@ if command -v ccache &>/dev/null; then
     LAUNCHER=(-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_HIP_COMPILER_LAUNCHER=ccache)
 fi
 
+HIP_FLAGS=()
+# clang adds the ROCm include dir with -idirafter, so an older distro HIP in /usr/include (libamdhip64-dev) would win.
+# Not for a distro ROCm in /usr: -isystem /usr/include breaks #include_next in the libstdc++ headers.
+if [ "${ROCM_PATH}" != "/usr" ]; then
+    HIP_FLAGS+=("-isystem ${ROCM_PATH}/include")
+fi
+# distro ROCm packages put the device libs in the clang resource dir, where clang does not look
+if [ ! -d "${ROCM_PATH}/amdgcn/bitcode" ]; then
+    RESOURCE_DIR="$("${HIPCXX}" -print-resource-dir)"
+    for dir in "${RESOURCE_DIR}/amdgcn/bitcode" "${RESOURCE_DIR}/lib/amdgcn/bitcode"; do
+        if [ -f "${dir}/ocml.bc" ]; then
+            HIP_FLAGS+=("--rocm-device-lib-path=${dir}")
+            break
+        fi
+    done
+fi
+
 echo "ROCm:       ${ROCM_PATH} ($(hipconfig --version))"
 echo "GPU target: ${GPU_ARCH}"
 echo "CPU:        $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs)"
 echo "Build dir:  ${BUILD_DIR}"
+echo "HIP flags:  ${HIP_FLAGS[*]:-(none)}"
 
 if [ "${CLEAN}" -eq 1 ]; then
     rm -rf "${BUILD_DIR}"
@@ -97,12 +115,11 @@ fi
 
 # GGML_NATIVE: -march=native, picks up Zen 5 AVX-512 (VNNI, BF16, VBMI) for the CPU backend
 # GGML_HIP_NO_VMM=ON is the default and is what the APU needs
-# CMAKE_HIP_FLAGS: clang adds the ROCm include dir with -idirafter, so an older distro HIP in /usr/include (libamdhip64-dev) would win
 # CMAKE_BUILD_RPATH: libggml-hip.so does not get the ROCm lib dir in its RUNPATH, so it fails to load when ROCm is not in the ld.so paths
 cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" "${GENERATOR[@]}" "${LAUNCHER[@]}" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_BUILD_RPATH="${ROCM_PATH}/lib" \
-    -DCMAKE_HIP_FLAGS="-isystem ${ROCM_PATH}/include" \
+    -DCMAKE_HIP_FLAGS="${HIP_FLAGS[*]}" \
     -DGGML_NATIVE=ON \
     -DGGML_LTO="${LTO}" \
     -DGGML_OPENMP=ON \
