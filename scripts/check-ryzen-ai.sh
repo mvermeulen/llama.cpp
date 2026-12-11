@@ -236,9 +236,6 @@ done
 
 # The server UI assets are downloaded for release b<commit count>. With local commits that release may not exist, and the
 # "latest" fallback can have a newer layout than this source expects, which fails the build. Ask the server what exists.
-ui_release_exists() {
-    curl -sfL -o /dev/null --max-time 15 "https://huggingface.co/buckets/ggml-org/llama-ui/resolve/$1/dist.tar.gz.sha256?download=true"
-}
 if git -C "${ROOT_DIR}" rev-parse --git-dir &>/dev/null; then
     count="$(git -C "${ROOT_DIR}" rev-list --count HEAD)"
     base=""
@@ -252,12 +249,10 @@ if git -C "${ROOT_DIR}" rev-parse --git-dir &>/dev/null; then
     if [ -z "${HF_UI_VERSION:-}" ] && [ -n "${tag}" ] && [ "${tag}" != "b${count}" ]; then
         if ! have curl; then
             info "HEAD is build b${count} on top of ${tag}: install curl to check that a UI release exists for it"
-        elif ui_release_exists "${tag}"; then
-            pass "UI release ${tag} exists, the build-ryzen-ai*.sh scripts use it (plain cmake: set HF_UI_VERSION=${tag})"
-        elif ui_release_exists "b${count}"; then
-            pass "UI release b${count} exists (an upstream build near ${tag}), the UI asset download will work"
+        elif ui="$("${SCRIPT_DIR}/find-ui-release.sh" "${tag}")"; then
+            pass "UI release ${ui} is the nearest to ${tag}, the build-ryzen-ai*.sh scripts use it (plain cmake: set HF_UI_VERSION=${ui})"
         else
-            warn "no UI release for b${count} or ${tag}: the build falls back to \"latest\", which may not match this source" \
+            warn "no UI release found near ${tag}: the build falls back to \"latest\", which may not match this source" \
                  "find a release near ${tag} and build with HF_UI_VERSION=b<N>, check: curl -sfI https://huggingface.co/buckets/ggml-org/llama-ui/resolve/b<N>/dist.tar.gz.sha256"
         fi
     fi
