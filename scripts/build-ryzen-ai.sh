@@ -71,9 +71,11 @@ if [ -z "${GPU_ARCH}" ]; then
 fi
 
 # the UI assets are downloaded for release b<commit count>, which does not exist on a branch with local commits,
-# so use the nearest upstream tag instead
+# so use the release nearest to the last upstream tag instead
 if [ -z "${HF_UI_VERSION:-}" ] && TAG="$(git -C "${ROOT_DIR}" describe --tags --abbrev=0 --match 'b[0-9]*' 2>/dev/null)"; then
-    export HF_UI_VERSION="${TAG}"
+    HF_UI_VERSION="$("${SCRIPT_DIR}/find-ui-release.sh" "${TAG}" || echo "${TAG}")"
+    export HF_UI_VERSION
+    echo "UI release: ${HF_UI_VERSION}"
 fi
 
 GENERATOR=()
