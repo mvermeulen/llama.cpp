@@ -109,6 +109,9 @@ Runtime tips for this APU:
   - A q8_0 KV cache halves its memory for ~1% speed: -ctk q8_0 -ctv q8_0
   - Models with an MTP head (e.g. Qwen3.8-27B), or a public mtp-*.gguf draft (Gemma-4-26B-A4B, Qwen3.6-35B-A3B from ggml-org):
     --spec-type draft-mtp [-md mtp-model.gguf] (+36-103% generation on the 390)
+  - Inkling-2-Mini with a DFlash2 draft (e.g. maternion/Inkling-2-Mini-DFlash2-GGUF, Q8_0):
+    -md dflash2-model.gguf --spec-type draft-dflash2 --spec-draft-n-max 3
+    (generation on the 390: +12% code, +40% math, -8% prose; with the draft the ROCm build is faster; a draft length of 7 is slower overall)
   - On the 390 Vulkan generates fastest on all 7 tested models (5-38% ahead of ROCm), and it places the model in the
     BIOS carve-out like ROCm does
   - EAGLE3 drafts for gpt-oss did not help on gfx1151 (0 to -14% generation, -13% prompt)

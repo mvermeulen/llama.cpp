@@ -133,6 +133,9 @@ Runtime tips for this APU:
     Gemma-4-26B-A4B, Vulkan on gpt-oss-20b and Qwen3.6-35B-A3B, see scripts/build-ryzen-ai-vulkan.sh
   - Models with an MTP head (e.g. Qwen3.8-27B), or a public mtp-*.gguf draft (Gemma-4-26B-A4B, Qwen3.6-35B-A3B from ggml-org):
     --spec-type draft-mtp [-md mtp-model.gguf] (+61-74% generation on the 390)
+  - Inkling-2-Mini with a DFlash2 draft (e.g. maternion/Inkling-2-Mini-DFlash2-GGUF, Q8_0):
+    -md dflash2-model.gguf --spec-type draft-dflash2 --spec-draft-n-max 3
+    (generation on the 390: +53% code, +77% math, +8% prose; with the draft ROCm is faster than Vulkan; a draft length of 7 is slower overall)
   - For CPU work use the physical core count: -t $(lscpu -p=CORE | grep -v '^#' | sort -u | wc -l)
   - Compare settings with: ${BUILD_DIR}/bin/llama-bench -m model.gguf -ngl 99 -fa 1 -ub 512,2048 -p 512,4096
 EOF
