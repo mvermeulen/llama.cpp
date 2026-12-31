@@ -49,7 +49,10 @@ enum stop_type {
     STOP_TYPE_NONE,
     STOP_TYPE_EOS,
     STOP_TYPE_WORD,
-    STOP_TYPE_LIMIT,
+    STOP_TYPE_LIMIT_TOKEN,       // Output token budget exhausted.
+    STOP_TYPE_LIMIT_CONTEXT,     // Context is full and context shifting is disabled.
+    STOP_TYPE_LIMIT_INDENTATION, // A generated line does not meet the minimum indentation.
+    STOP_TYPE_LIMIT_TIME,        // Generation time limit reached at a newline.
 };
 
 enum server_control_action {
@@ -132,6 +135,21 @@ struct task_params {
     json to_json(bool only_metrics = false) const;
 };
 
+enum anthropic_block_type {
+    ANTHROPIC_BLOCK_NONE = 0,
+    ANTHROPIC_BLOCK_THINKING,
+    ANTHROPIC_BLOCK_TEXT,
+    ANTHROPIC_BLOCK_TOOL_USE,
+};
+
+struct anthropic_stream_state {
+    bool                 message_started    = false;
+    anthropic_block_type active_block       = ANTHROPIC_BLOCK_NONE;
+    size_t               active_block_index = 0;
+    size_t               active_tool_index  = std::string::npos;
+    size_t               next_block_index   = 0;
+};
+
 // struct for tracking the state of a task (e.g., for streaming)
 struct task_result_state {
     // tracking diffs for partial tool calls
@@ -141,10 +159,13 @@ struct task_result_state {
     std::vector<std::string> generated_tool_call_ids;
     std::unordered_set<size_t> sent_tool_call_names;
 
-    // for OpenAI Responses and Anthropic streaming API:
-    // track output item / content block state across chunks
+    // for OpenAI Responses streaming API: track output item state across chunks
     bool thinking_block_started = false;
     bool text_block_started = false;
+    anthropic_stream_state anthropic_stream;
+
+    // transcriptions API: true if a non-space char was sent
+    bool asr_text_started = false;
 
     // for OpenAI Responses streaming API
     bool oai_resp_created = false;
@@ -243,6 +264,13 @@ struct server_task {
         std::vector<int32_t> attn_scope;
     };
     decision decision;
+
+    // used by SERVER_TASK_TYPE_EMBEDDING with pool_groups
+    struct pool {
+        std::vector<int32_t>              span;   // span id of each prompt token, 0 = none, see llama_batch_ext_set_pool_span()
+        std::vector<std::vector<int32_t>> groups; // span ids of each output
+    };
+    pool pool;
 
     // used by SERVER_TASK_TYPE_SET_LORA
     std::map<int, float> set_lora; // mapping adapter ID -> scale
@@ -447,6 +475,7 @@ struct server_task_result_cmpl_final : server_task_result {
     std::string oai_resp_id;
     std::string oai_resp_reasoning_id;
     std::string oai_resp_message_id;
+    anthropic_stream_state anthropic_state;
 
     virtual bool is_stop() override {
         return true; // in stream mode, final responses are considered stop
@@ -454,14 +483,7 @@ struct server_task_result_cmpl_final : server_task_result {
 
     virtual json to_json() override;
 
-    virtual void update(task_result_state & state) override {
-        is_updated = true;
-        oaicompat_msg = state.update_chat_msg(content, false, oaicompat_msg_diffs);
-
-        oai_resp_id = state.oai_resp_id;
-        oai_resp_reasoning_id = state.oai_resp_reasoning_id;
-        oai_resp_message_id = state.oai_resp_message_id;
-    }
+    virtual void update(task_result_state & state) override;
 
     json to_json_non_oaicompat();
 
@@ -512,6 +534,7 @@ struct server_task_result_cmpl_partial : server_task_result {
     // Streaming state copied from task_result_state for this chunk
     bool thinking_block_started = false;
     bool text_block_started     = false;
+    bool asr_text_started       = false;
 
     // for OpenAI Responses API
     bool oai_resp_created = false;
@@ -520,8 +543,9 @@ struct server_task_result_cmpl_partial : server_task_result {
     std::string oai_resp_message_id;
     std::string oai_resp_fc_id;
 
-    // for Anthropic API: track if any reasoning content has been generated
+    // for OpenAI Responses API: track if any reasoning content has been generated
     bool anthropic_has_reasoning = false;
+    anthropic_stream_state anthropic_state;
 
     virtual bool is_stop() override {
         return false; // in stream mode, partial responses are not considered stop
@@ -622,6 +646,9 @@ struct server_task_result_metrics : server_task_result {
     int n_tasks_deferred = 0;
 
     server_metrics metrics;
+
+    // all zeros when the disk prompt cache is disabled
+    server_prompt_cache_disk_stats cache_disk;
 
     virtual json to_json() override;
 
