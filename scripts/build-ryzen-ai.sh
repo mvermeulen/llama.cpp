@@ -125,6 +125,9 @@ Runtime tips for this APU:
       export GGML_CUDA_ENABLE_UNIFIED_MEMORY=1
   - Offload all layers to the iGPU: -ngl 99
   - On the Radeon 860M the Vulkan build generates faster, more so at long context (7B Q4_K at 2.5k tokens: 19.4 vs 13.1 tok/s)
+  - Inkling-2-Mini with a DFlash2 draft (e.g. maternion/Inkling-2-Mini-DFlash2-GGUF, Q8_0):
+    -md dflash2-model.gguf --spec-type draft-dflash2 --spec-draft-n-max 3
+    (generation on the 390: +53% code, +77% math, +8% prose; with the draft ROCm is faster than Vulkan; a draft length of 7 is slower overall)
   - For CPU work use the physical core count: -t $(lscpu -p=CORE | grep -v '^#' | sort -u | wc -l)
   - Compare backends/threads with: ${BUILD_DIR}/bin/llama-bench -m model.gguf -ngl 0,99 -t 4,8
 EOF

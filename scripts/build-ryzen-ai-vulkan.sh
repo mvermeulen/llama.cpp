@@ -104,6 +104,9 @@ Runtime tips for this APU:
   - Check the iGPU is picked (not llvmpipe): ${BUILD_DIR}/bin/llama-cli --list-devices
   - Offload all layers to the iGPU: -ngl 99
   - Faster prompt processing on gpt-oss-20b Q8_0 (~7%), no gain on 7B Q4_K: -ub 1024
+  - Inkling-2-Mini with a DFlash2 draft (e.g. maternion/Inkling-2-Mini-DFlash2-GGUF, Q8_0):
+    -md dflash2-model.gguf --spec-type draft-dflash2 --spec-draft-n-max 3
+    (generation on the 390: +12% code, +40% math, -8% prose; with the draft the ROCm build is faster; a draft length of 7 is slower overall)
   - For CPU work use the physical core count: -t $(lscpu -p=CORE | grep -v '^#' | sort -u | wc -l)
   - Compare with the ROCm build: ${BUILD_DIR}/bin/llama-bench -m model.gguf -ngl 99 -fa 1
 EOF
