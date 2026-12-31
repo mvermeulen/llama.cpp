@@ -108,6 +108,9 @@ Runtime tips for this APU:
   - A q8_0 KV cache halves its memory for ~1% speed: -ctk q8_0 -ctv q8_0
   - Models with an MTP head (e.g. Qwen3.5-122B): --spec-type draft-mtp (+58% generation on gfx1151)
   - EAGLE3 drafts for gpt-oss did not help on gfx1151 (0 to -14% generation, -13% prompt)
+  - Inkling-2-Mini with a DFlash2 draft (e.g. maternion/Inkling-2-Mini-DFlash2-GGUF, Q8_0):
+    -md dflash2-model.gguf --spec-type draft-dflash2 --spec-draft-n-max 3
+    (generation on the 390: +12% code, +40% math, -8% prose; with the draft the ROCm build is faster; a draft length of 7 is slower overall)
   - For CPU work use the physical core count: -t $(lscpu -p=CORE | grep -v '^#' | sort -u | wc -l)
   - On gfx1151 Vulkan beats ROCm by 2-10% generation and 7-30% at 4096-token prompts, see benches/ryzen495/ryzen495.md
   - Compare with the ROCm build: ${BUILD_DIR}/bin/llama-bench -m model.gguf -ngl 99 -fa 1 -ub 512,2048 -p 512,4096

@@ -130,6 +130,9 @@ Runtime tips for this APU:
   - On gfx1151 Vulkan is usually faster: +2-10% generation, +7-30% at 4096-token prompts; ROCm only wins 512-token prompts
     on the Qwen MoE models (4-6%), and MiniMax-M2.1 in an earlier run. See benches/ryzen495/ryzen495.md
   - Models with an MTP head (e.g. Qwen3.5-122B): --spec-type draft-mtp (+58% generation on gfx1151)
+  - Inkling-2-Mini with a DFlash2 draft (e.g. maternion/Inkling-2-Mini-DFlash2-GGUF, Q8_0):
+    -md dflash2-model.gguf --spec-type draft-dflash2 --spec-draft-n-max 3
+    (generation on the 390: +53% code, +77% math, +8% prose; with the draft ROCm is faster than Vulkan; a draft length of 7 is slower overall)
   - For CPU work use the physical core count: -t $(lscpu -p=CORE | grep -v '^#' | sort -u | wc -l)
   - Compare settings with: ${BUILD_DIR}/bin/llama-bench -m model.gguf -ngl 99 -fa 1 -ub 512,2048 -p 512,4096
 EOF
