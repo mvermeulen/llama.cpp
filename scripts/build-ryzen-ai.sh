@@ -127,6 +127,9 @@ Runtime tips for this APU:
   - On gfx1150 (Radeon 890M) neither backend is always faster: generation is within 5%, and which one prompts faster changes with the model and the machine, so also build with scripts/build-ryzen-ai-vulkan.sh and compare
   - ROCm is ahead on prompts for gpt-oss-120b with -ub 2048 -b 2048 (363 vs 339 tok/s at 2.5k tokens) and Llama 3.3 70B (+8%), at about the same generation speed
   - ROCm prompt speed is not monotonic in -ub on MoE models (gpt-oss-120b at 4096 tokens: 290/239/425 tok/s for -ub 512/1024/2048), so measure before changing it
+  - Inkling-2-Mini with a DFlash2 draft (e.g. maternion/Inkling-2-Mini-DFlash2-GGUF, Q8_0):
+    -md dflash2-model.gguf --spec-type draft-dflash2 --spec-draft-n-max 3
+    (generation on the 390: +53% code, +77% math, +8% prose; with the draft ROCm is faster than Vulkan; a draft length of 7 is slower overall)
   - For CPU work use the physical core count: -t $(lscpu -p=CORE | grep -v '^#' | sort -u | wc -l)
   - Compare settings with: ${BUILD_DIR}/bin/llama-bench -m model.gguf -ngl 99 -fa 1 -ub 512,1024,2048 -p 512,4096
 EOF
